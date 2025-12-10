@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>RabbitSage — аркада с научным твистом</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Шрифты -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-main: #050816;
+            --bg-card: rgba(12, 18, 40, 0.92);
+            --accent-carrot: #ffb347;
+            --accent-carrot-strong: #ff8a3c;
+            --accent-neo: #6b9bff;
+            --accent-neo-soft: #8f9bff;
+            --accent-danger: #f45b69;
+            --text-main: #f5f5ff;
+            --text-muted: #a9b0d8;
+            --border-soft: rgba(255, 255, 255, 0.06);
+            --radius-xl: 24px;
+            --shadow-soft: 0 24px 60px rgba(0, 0, 0, 0.7);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: var(--text-main);
+            background-color: var(--bg-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            overflow: hidden;
+        }
+
+        /* Глубокий стилизованный фон */
+        .bg-layer {
+            position: fixed;
+            inset: 0;
+            z-index: -3;
+            background:
+                radial-gradient(circle at 10% 20%, rgba(255, 180, 120, 0.20) 0, transparent 40%),
+                radial-gradient(circle at 80% 0%, rgba(120, 180, 255, 0.25) 0, transparent 45%),
+                radial-gradient(circle at 20% 90%, rgba(140, 255, 210, 0.18) 0, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(180, 120, 255, 0.18) 0, transparent 45%),
+                linear-gradient(135deg, #050816 0%, #050811 45%, #020412 100%);
+            filter: saturate(1.2);
+        }
+
+        /* Звёздный шум */
+        .bg-stars {
+            position: fixed;
+            inset: -200px;
+            z-index: -2;
+            background-image:
+                radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.5) 0, transparent 60%),
+                radial-gradient(1px 1px at 30% 80%, rgba(255,255,255,0.4) 0, transparent 60%),
+                radial-gradient(1px 1px at 70% 40%, rgba(255,255,255,0.45) 0, transparent 60%),
+                radial-gradient(1px 1px at 90% 10%, rgba(255,255,255,0.4) 0, transparent 60%),
+                radial-gradient(1px 1px at 50% 50%, rgba(255,255,255,0.35) 0, transparent 60%);
+            opacity: 0.6;
+            animation: drift 40s linear infinite;
+        }
+
+        @keyframes drift {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-80px, -40px, 0); }
+        }
+
+        /* Световое пятно под карточкой */
+        .bg-glow {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .bg-glow::before {
+            content: "";
+            width: 520px;
+            height: 520px;
+            border-radius: 999px;
+            background:
+                radial-gradient(circle, rgba(255, 197, 143, 0.28) 0, transparent 55%),
+                radial-gradient(circle, rgba(102, 153, 255, 0.27) 20%, transparent 70%);
+            opacity: 0.9;
+            filter: blur(12px);
+        }
+
+        .wrapper {
+            width: 100%;
+            max-width: 1040px;
+            margin: 0 auto;
+        }
+
+        .game-card {
+            background: linear-gradient(145deg, rgba(12,18,40,0.98), rgba(10,14,32,0.98));
+            border-radius: var(--radius-xl);
+            border: 1px solid var(--border-soft);
+            box-shadow: var(--shadow-soft);
+            padding: 28px 28px 26px;
+            display: grid;
+            grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+            gap: 26px;
+            backdrop-filter: blur(22px);
+        }
+
+        @media (max-width: 840px) {
+            body {
+                padding: 16px;
+                align-items: flex-start;
+            }
+            .wrapper {
+                margin-top: 24px;
+            }
+            .game-card {
+                grid-template-columns: minmax(0, 1fr);
+                padding: 22px 18px 20px;
+            }
+        }
+
+        /* Левая колонка: текст и CTA */
+        .badge-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .badge {
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--accent-neo-soft);
+            background: radial-gradient(circle at 0 0, rgba(255,255,255,0.12), transparent 60%),
+                        rgba(10,20,60,0.9);
+            border-radius: 999px;
+            padding: 6px 12px;
+            border: 1px solid rgba(116, 143, 255, 0.35);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffe29f 0, #ff8a3c 60%);
+            box-shadow: 0 0 12px rgba(255, 186, 120, 0.8);
+        }
+
+        .badge-secondary {
+            font-size: 11px;
+            color: var(--text-muted);
+            opacity: 0.9;
+        }
+
+        .title {
+            font-family: "Fredoka", system-ui, sans-serif;
+            font-weight: 600;
+            font-size: clamp(32px, 4vw, 40px);
+            line-height: 1.07;
+            margin-bottom: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .title-accent {
+            background: linear-gradient(130deg, #ffe29f 0%, #ffa99f 45%, #ff719a 80%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 12px rgba(255, 186, 120, 0.6);
+        }
+
+        .title-sub {
+            font-size: 16px;
+            font-weight: 400;
+            color: var(--text-muted);
+            max-width: 420px;
+            margin-bottom: 18px;
+        }
+
+        .pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        .pill {
+            font-size: 11px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.14);
+            color: var(--text-muted);
+            background: rgba(7,12,35,0.9);
+        }
+
+        .pill.highlight {
+            border-color: rgba(255,196,143,0.8);
+            color: #ffe7c0;
+            background: linear-gradient(135deg, rgba(255,168,107,0.25), rgba(255,120,80,0.18));
+        }
+
+        .description {
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--text-muted);
+            max-width: 520px;
+            margin-bottom: 18px;
+        }
+
+        .description strong {
+            color: #ffe1b5;
+            font-weight: 500;
+        }
+
+        .round-info {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 840px) {
+            .round-info {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 580px) {
+            .round-info {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        .round-chip {
+            border-radius: 14px;
+            padding: 9px 10px;
+            background: linear-gradient(135deg, rgba(10,20,60,0.95), rgba(8,14,42,0.95));
+            border: 1px solid rgba(255,255,255,0.06);
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .round-chip-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .round-chip-value {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .round-chip-value.carrot {
+            color: var(--accent-carrot-strong);
+        }
+
+        .round-chip-value.danger {
+            color: var(--accent-danger);
+        }
+
+        .round-chip-value.knowledge {
+            background: linear-gradient(120deg, #9be7ff, #e5b9ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .cta-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .btn-primary {
+            position: relative;
+            overflow: hidden;
+            border: none;
+            cursor: pointer;
+            border-radius: 999px;
+            padding: 11px 22px;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            background: radial-gradient(circle at 0 0, rgba(255,255,255,0.24), transparent 54%),
+                        linear-gradient(135deg, #ffb347, #ff8a3c);
+            color: #2b1307;
+            box-shadow:
+                0 12px 28px rgba(255, 138, 60, 0.50),
+                0 0 0 1px rgba(255, 206, 163, 0.4);
+            transition: transform 0.12s ease-out, box-shadow 0.12s ease-out, filter 0.12s ease-out, translate 0.12s ease-out;
+        }
+
+        .btn-primary::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, rgba(255,255,255,0.6), transparent 55%, rgba(255,255,255,0.35));
+            mix-blend-mode: soft-light;
+            opacity: 0.0;
+            transition: opacity 0.18s ease-out;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow:
+                0 16px 32px rgba(255, 138, 60, 0.65),
+                0 0 0 1px rgba(255, 224, 186, 0.75);
+            filter: saturate(1.1);
+        }
+
+        .btn-primary:hover::after {
+            opacity: 0.7;
+        }
+
+        .btn-primary:active {
+            transform: translateY(0.5px) scale(0.99);
+            box-shadow:
+                0 6px 18px rgba(255, 138, 60, 0.45),
+                0 0 0 1px rgba(255, 200, 150, 0.6);
+        }
+
+        .btn-primary-icon {
+            font-size: 16px;
+        }
+
+        .cta-note {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .cta-note strong {
+            color: #d5e1ff;
+            font-weight: 500;
+        }
+
+        /* Правая колонка: визуал с кроликом и крысой */
+        .visual {
+            position: relative;
+            border-radius: 22px;
+            padding: 18px 18px 16px;
+            background:
+                radial-gradient(circle at 15% 0%, rgba(255,200,150,0.22) 0, transparent 40%),
+                radial-gradient(circle at 85% 0%, rgba(140,180,255,0.23) 0, transparent 38%),
+                linear-gradient(145deg, #05091a, #05081a);
+            border: 1px solid rgba(255,255,255,0.08);
+            overflow: hidden;
+        }
+
+        .visual-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .visual-title {
+            font-family: "Fredoka", system-ui, sans-serif;
+            font-size: 15px;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #f9f2ff;
+        }
+
+        .visual-label {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .visual-main {
+            position: relative;
+            margin-top: 4px;
+            margin-bottom: 10px;
+            height: 180px;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 999px;
+            filter: blur(0.4px);
+        }
+
+        .orb.carrot {
+            width: 180px;
+            height: 180px;
+            left: -12px;
+            top: 16px;
+            background: radial-gradient(circle at 30% 30%, #ffe6b7 0, #ffb347 35%, #ff8a3c 65%, transparent 78%);
+            box-shadow: 0 0 40px rgba(255,162,90,0.7);
+        }
+
+        .orb.space {
+            width: 210px;
+            height: 210px;
+            right: -40px;
+            top: -12px;
+            background: radial-gradient(circle at 70% 20%, #fdfbff 0, #b2c5ff 30%, #6b9bff 60%, transparent 78%);
+            box-shadow: 0 0 42px rgba(118,163,255,0.70);
+        }
+
+        /* Силуэт кролика */
+        .rabbit {
+            position: absolute;
+            left: 24px;
+            bottom: 14px;
+            width: 92px;
+            height: 110px;
+        }
+
+        .rabbit-body {
+            position: absolute;
+            inset: 0;
+            border-radius: 999px;
+            background: radial-gradient(circle at 30% 20%, #ffffff 0, #f9f9ff 35%, #e5ecff 70%);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.55);
+        }
+
+        .rabbit-ear {
+            position: absolute;
+            width: 24px;
+            height: 64px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 50% 5%, #ffffff 0, #f6f1ff 40%, #f0d5ff 85%);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        .rabbit-ear.left {
+            left: 16px;
+            top: -38px;
+            transform: rotate(-8deg);
+        }
+
+        .rabbit-ear.right {
+            left: 40px;
+            top: -34px;
+            transform: rotate(8deg);
+        }
+
+        .rabbit-face {
+            position: absolute;
+            top: 30px;
+            left: 16px;
+            right: 16px;
+            height: 46px;
+        }
+
+        .rabbit-eye {
+            position: absolute;
+            top: 12px;
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: #1c2138;
+            box-shadow: 0 0 0 2px rgba(255,255,255,0.7);
+        }
+
+        .rabbit-eye::after {
+            content: "";
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            border-radius: 999px;
+            background: #ffffff;
+            top: 1px;
+            left: 1px;
+        }
+
+        .rabbit-eye.left {
+            left: 13px;
+        }
+
+        .rabbit-eye.right {
+            right: 13px;
+        }
+
+        .rabbit-nose {
+            position: absolute;
+            left: 50%;
+            top: 24px;
+            width: 8px;
+            height: 6px;
+            margin-left: -4px;
+            border-radius: 50% 50% 60% 60%;
+            background: #ff8a8a;
+        }
+
+        .rabbit-whisker {
+            position: absolute;
+            width: 14px;
+            height: 1px;
+            background: rgba(60,65,92,0.9);
+            top: 29px;
+        }
+
+        .rabbit-whisker.left {
+            left: 6px;
+        }
+
+        .rabbit-whisker.left::after {
+            content: "";
+            position: absolute;
+            width: 14px;
+            height: 1px;
+            background: rgba(60,65,92,0.9);
+            top: 4px;
+        }
+
+        .rabbit-whisker.right {
+            right: 6px;
+        }
+
+        .rabbit-whisker.right::after {
+            content: "";
+            position: absolute;
+            width: 14px;
+            height: 1px;
+            background: rgba(60,65,92,0.9);
+            top: 4px;
+        }
+
+        .rabbit-foot {
+            position: absolute;
+            bottom: -6px;
+            width: 26px;
+            height: 16px;
+            border-radius: 99px;
+            background: radial-gradient(circle at 50% 0%, #ffffff 0, #f1f1ff 40%, #e1e6ff 100%);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.45);
+        }
+
+        .rabbit-foot.left {
+            left: 9px;
+        }
+
+        .rabbit-foot.right {
+            right: 9px;
+        }
+
+        /* Крыса-мудрец */
+        .rat {
+            position: absolute;
+            right: 20px;
+            bottom: 26px;
+            width: 82px;
+            height: 88px;
+        }
+
+        .rat-body {
+            position: absolute;
+            inset: 8px 6px 0 8px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 20% 15%, #f6f6ff 0, #dedff8 35%, #c6c8e6 75%);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.55);
+        }
+
+        .rat-ear {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 30% 30%, #ffe2ef 0, #f6d0f0 45%, #d3c2f2 80%);
+            top: -4px;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.35);
+        }
+
+        .rat-ear.left {
+            left: 6px;
+        }
+
+        .rat-ear.right {
+            right: 10px;
+        }
+
+        .rat-face {
+            position: absolute;
+            inset: 12px 12px 14px 12px;
+        }
+
+        .rat-eye {
+            position: absolute;
+            top: 16px;
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: #21243a;
+        }
+
+        .rat-eye::after {
+            content: "";
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            border-radius: 999px;
+            background: #ffffff;
+            top: 1px;
+            left: 1px;
+        }
+
+        .rat-eye.left {
+            left: 9px;
+        }
+
+        .rat-eye.right {
+            right: 9px;
+        }
+
+        .rat-nose {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            margin-left: -5px;
+            width: 10px;
+            height: 7px;
+            border-radius: 999px;
+            background: #ff9aa0;
+        }
+
+        .rat-beard {
+            position: absolute;
+            top: 34px;
+            width: 16px;
+            height: 1px;
+            background: rgba(67,72,102,0.9);
+        }
+
+        .rat-beard.left {
+            left: 0;
+        }
+
+        .rat-beard.left::after {
+            content: "";
+            position: absolute;
+            top: 4px;
+            width: 16px;
+            height: 1px;
+            background: rgba(67,72,102,0.9);
+        }
+
+        .rat-beard.right {
+            right: 0;
+        }
+
+        .rat-beard.right::after {
+            content: "";
+            position: absolute;
+            top: 4px;
+            width: 16px;
+            height: 1px;
+            background: rgba(67,72,102,0.9);
+        }
+
+        .rat-tail {
+            position: absolute;
+            right: -12px;
+            bottom: 8px;
+            width: 38px;
+            height: 38px;
+            border-radius: 80% 80% 10% 100%;
+            border: 5px solid rgba(255, 169, 178, 0.95);
+            border-color: rgba(255,169,178,0.95) transparent transparent rgba(255,169,178,0.95);
+            transform: rotate(10deg);
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
+        }
+
+        .rat-scroll {
+            position: absolute;
+            left: 10px;
+            bottom: 4px;
+            width: 36px;
+            height: 22px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #fdf6df, #f2deaf);
+            box-shadow: 0 5px 10px rgba(0,0,0,0.4);
+        }
+
+        .rat-scroll::before,
+        .rat-scroll::after {
+            content: "";
+            position: absolute;
+            left: 7px;
+            right: 7px;
+            height: 2px;
+            border-radius: 999px;
+            background: rgba(194, 161, 102, 0.85);
+        }
+
+        .rat-scroll::before {
+            top: 7px;
+        }
+
+        .rat-scroll::after {
+            top: 13px;
+            width: 60%;
+        }
+
+        /* Змеи */
+        .snake {
+            position: absolute;
+            width: 52px;
+            height: 52px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 30% 20%, #caffc3 0, #6fd87b 40%, #2f9559 78%);
+            box-shadow: 0 10px 18px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+
+        .snake.one {
+            top: 18px;
+            right: 56px;
+        }
+
+        .snake.two {
+            bottom: 52px;
+            left: 84px;
+            transform: scale(0.88);
+        }
+
+        .snake-eye {
+            position: absolute;
+            top: 16px;
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: #07120a;
+        }
+
+        .snake-eye.left {
+            left: 13px;
+        }
+
+        .snake-eye.right {
+            right: 13px;
+        }
+
+        .snake-mouth {
+            position: absolute;
+            left: 50%;
+            margin-left: -7px;
+            bottom: 14px;
+            width: 14px;
+            height: 7px;
+            border-radius: 0 0 10px 10px;
+            background: #021106;
+        }
+
+        .snake-tongue {
+            position: absolute;
+            left: 50%;
+            margin-left: -1px;
+            bottom: 10px;
+            width: 2px;
+            height: 10px;
+            background: #ff4b5c;
+        }
+
+        .snake-tongue::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: -3px;
+            width: 8px;
+            height: 2px;
+            background: #ff4b5c;
+            border-radius: 12px;
+        }
+
+        /* Маленькие морковки */
+        .carrot-mini {
+            position: absolute;
+            width: 16px;
+            height: 26px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 35% 20%, #fff1d6 0, #ffc977 45%, #ff9b3d 80%);
+            box-shadow: 0 6px 10px rgba(0,0,0,0.4);
+            transform: rotate(-16deg);
+        }
+
+        .carrot-mini::before {
+            content: "";
+            position: absolute;
+            top: -8px;
+            left: 4px;
+            width: 9px;
+            height: 9px;
+            border-radius: 0 999px 0 999px;
+            background: radial-gradient(circle at 0 100%, #c9ffb4 0, #6bcf7c 50%, #2f9151 100%);
+        }
+
+        .carrot-mini.one {
+            top: 34px;
+            left: 64px;
+        }
+
+        .carrot-mini.two {
+            bottom: 50px;
+            right: 80px;
+            transform: rotate(10deg);
+        }
+
+        /* Подписи под визуалом */
+        .visual-footer {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+            gap: 10px;
+            font-size: 11px;
+        }
+
+        @media (max-width: 840px) {
+            .visual-footer {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        .visual-tag {
+            border-radius: 14px;
+            padding: 9px 10px;
+            background: linear-gradient(135deg, rgba(12,18,40,0.95), rgba(8,14,38,0.96));
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .visual-tag-title {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 2px;
+        }
+
+        .visual-tag-text {
+            font-size: 12px;
+            color: #dde3ff;
+            line-height: 1.5;
+        }
+
+        .visual-tag-text span {
+            color: #ffd9a3;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-layer"></div>
+    <div class="bg-stars"></div>
+    <div class="bg-glow"></div>
+
+    <div class="wrapper">
+        <main class="game-card">
+            <!-- Левая сторона: описание и CTA -->
+            <section>
+                <div class="badge-row">
+                    <div class="badge">
+                        <span class="badge-dot"></span>
+                        ARCADE · LEARN & PLAY
+                    </div>
+                    <div class="badge-secondary">RabbitSage</div>
+                </div>
+
+                <h1 class="title">
+                    <span class="title-accent">RabbitSage</span>
+                    — аркада с&nbsp;образовательным твистом
+                </h1>
+
+                <p class="title-sub">
+                    Управляй ловким кроликом, собирай морковки и выживай 60 секунд, чтобы добраться до мудрой крысы-учёного.
+                </p>
+
+                <div class="pill-row">
+                    <div class="pill highlight">60-секундные раунды</div>
+                    <div class="pill">Аркада + обучение</div>
+                    <div class="pill">Физика · Химия · Математика · Астрономия</div>
+                </div>
+
+                <p class="description">
+                    Твоя задача — прожить <strong>целую минуту хаоса</strong>: собирать морковки, ловко
+                    маневрируя между <strong>коварными змеями</strong>. Если выдержал раунд — отправляйся
+                    к мудрой крысе и обменивай урожай на <strong>уникальные научные факты</strong>
+                    из мира физических явлений, химических реакций, математических парадоксов и далёких галактик.
+                </p>
+
+                <div class="round-info">
+                    <div class="round-chip">
+                        <div class="round-chip-label">Раунд</div>
+                        <div class="round-chip-value">60 секунд на выживание</div>
+                    </div>
+                    <div class="round-chip">
+                        <div class="round-chip-label">Награда</div>
+                        <div class="round-chip-value carrot">Морковки → знания</div>
+                    </div>
+                    <div class="round-chip">
+                        <div class="round-chip-label">Риск</div>
+                        <div class="round-chip-value danger">Столкновение со змеёй = конец</div>
+                    </div>
+                    <div class="round-chip">
+                        <div class="round-chip-label">Мудрая крыса</div>
+                        <div class="round-chip-value knowledge">Меняет морковки на факты</div>
+                    </div>
+                    <div class="round-chip">
+                        <div class="round-chip-label">Темы</div>
+                        <div class="round-chip-value">Физика, химия, математика, космос</div>
+                    </div>
+                    <div class="round-chip">
+                        <div class="round-chip-label">Темп</div>
+                        <div class="round-chip-value">Динамичный, но осознанный геймплей</div>
+                    </div>
+                </div>
+
+                <div class="cta-row">
+                    <button class="btn-primary">
+                        <span class="btn-primary-icon">▶</span>
+                        <span>Начать раунд</span>
+                    </button>
+                    <p class="cta-note">
+                        <strong>Совет:</strong> сначала собирай безопасные морковки по краю поля, потом — рискованные возле змей.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Правая сторона: стилизованная иллюстрация -->
+            <aside class="visual" aria-hidden="true">
+                <div class="visual-header">
+                    <div>
+                        <div class="visual-title">Ловкий кролик & мудрая крыса</div>
+                        <div class="visual-label">Аркада, где награда — знания</div>
+                    </div>
+                    <div class="visual-label">60s ROUND</div>
+                </div>
+
+                <div class="visual-main">
+                    <div class="orb carrot"></div>
+                    <div class="orb space"></div>
+
+                    <!-- Кролик -->
+                    <div class="rabbit">
+                        <div class="rabbit-body"></div>
+                        <div class="rabbit-ear left"></div>
+                        <div class="rabbit-ear right"></div>
+
+                        <div class="rabbit-face">
+                            <div class="rabbit-eye left"></div>
+                            <div class="rabbit-eye right"></div>
+                            <div class="rabbit-nose"></div>
+                            <div class="rabbit-whisker left"></div>
+                            <div class="rabbit-whisker right"></div>
+                        </div>
+
+                        <div class="rabbit-foot left"></div>
+                        <div class="rabbit-foot right"></div>
+                    </div>
+
+                    <!-- Крыса -->
+                    <div class="rat">
+                        <div class="rat-body"></div>
+                        <div class="rat-ear left"></div>
+                        <div class="rat-ear right"></div>
+
+                        <div class="rat-face">
+                            <div class="rat-eye left"></div>
+                            <div class="rat-eye right"></div>
+                            <div class="rat-nose"></div>
+                            <div class="rat-beard left"></div>
+                            <div class="rat-beard right"></div>
+                        </div>
+
+                        <div class="rat-scroll"></div>
+                        <div class="rat-tail"></div>
+                    </div>
+
+                    <!-- Змеи -->
+                    <div class="snake one">
+                        <div class="snake-eye left"></div>
+                        <div class="snake-eye right"></div>
+                        <div class="snake-mouth"></div>
+                        <div class="snake-tongue"></div>
+                    </div>
+
+                    <div class="snake two">
+                        <div class="snake-eye left"></div>
+                        <div class="snake-eye right"></div>
+                        <div class="snake-mouth"></div>
+                        <div class="snake-tongue"></div>
+                    </div>
+
+                    <!-- Морковки -->
+                    <div class="carrot-mini one"></div>
+                    <div class="carrot-mini two"></div>
+                </div>
+
+                <div class="visual-footer">
+                    <div class="visual-tag">
+                        <div class="visual-tag-title">Игровой цикл</div>
+                        <div class="visual-tag-text">
+                            <span>1.</span> 60 секунд манёвров между змеями.<br>
+                            <span>2.</span> Собираешь морковки и выживаешь.<br>
+                            <span>3.</span> Доходишь до крысы и открываешь новый факт.
+                        </div>
+                    </div>
+                    <div class="visual-tag">
+                        <div class="visual-tag-title">Зачем играть</div>
+                        <div class="visual-tag-text">
+                            Аркадный драйв помогает удерживать внимание, а короткие, точные факты по науке
+                            превращают каждый раунд в маленькое открытие.
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+</body>
+</html>
